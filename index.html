@@ -136,6 +136,53 @@
     border-color: var(--text);
   }
 
+  /* Naver Place auto-fill */
+  .naver-box {
+    background: var(--accent-bg);
+    border: 1px solid rgba(234, 88, 12, 0.22);
+    border-radius: 12px;
+    padding: 12px;
+    margin-bottom: 14px;
+  }
+  .naver-box .lbl { color: var(--accent); }
+  .naver-row {
+    display: flex;
+    gap: 8px;
+    align-items: stretch;
+  }
+  .naver-row .inp {
+    flex: 1;
+    min-width: 0;
+    margin-bottom: 0;
+    background: var(--surface);
+  }
+  .naver-fetch-btn {
+    appearance: none;
+    border: 0;
+    background: var(--accent);
+    color: #FFFFFF;
+    font-family: var(--font-sans);
+    font-size: 13.5px;
+    font-weight: 700;
+    padding: 0 14px;
+    min-height: 42px;
+    min-width: 76px;
+    border-radius: 10px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .naver-fetch-btn:disabled { opacity: 0.6; cursor: default; }
+  .naver-status {
+    margin-top: 8px;
+    font-size: 12.5px;
+    line-height: 1.45;
+    color: var(--muted);
+  }
+  .naver-status:empty { display: none; }
+  .naver-status.loading { color: var(--accent); font-weight: 600; }
+  .naver-status.ok { color: var(--mint); font-weight: 700; }
+  .naver-status.err { color: #B91C1C; font-weight: 600; }
+
   label.lbl {
     display: block;
     font-size: 12.5px;
@@ -391,6 +438,15 @@
         <button type="button" class="preset-btn" data-preset="gukbap">서면 돼지국밥</button>
       </div>
 
+      <div class="naver-box">
+        <label class="lbl" for="naver-url">네이버 플레이스 링크로 자동 채우기</label>
+        <div class="naver-row">
+          <input id="naver-url" class="inp" type="url" placeholder="https://naver.me/... 또는 https://map.naver.com/...">
+          <button type="button" class="naver-fetch-btn" id="btn-naver-fetch">불러오기</button>
+        </div>
+        <div id="naver-status" class="naver-status" role="status" aria-live="polite"></div>
+      </div>
+
       <label class="lbl" for="st-name">상호명</label>
       <input id="st-name" class="inp" type="text">
 
@@ -578,7 +634,7 @@
     const labels = META_LABELS[currentLang] || META_LABELS.ko;
     const koMenus = parseMenus();
     const presetObj = PRESETS[currentPreset];
-    const items = currentLang === "ko" ? koMenus : (presetObj.trans[currentLang] || koMenus);
+    const items = currentLang === "ko" ? koMenus : ((presetObj && presetObj.trans && presetObj.trans[currentLang]) || koMenus);
 
     const noticeText = {
       ko: "사장님 확인 완료 · 가격/알레르기 정보는 매장 기준과 동일합니다.",
@@ -720,6 +776,74 @@
     document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "panel-" + t));
   }));
   document.getElementById("btn-gen").addEventListener("click", renderAll);
+
+  // ---- 네이버 플레이스 링크 자동 채우기 ----
+  const STATIC_HOST_MESSAGE = "현재 주소는 정적 호스팅(GitHub Pages)이라 자동 불러오기 서버 연결이 필요합니다. 직접 입력하거나 Vercel 주소에서 이용해 주세요.";
+  const naverUrlInput = document.getElementById("naver-url");
+  const naverStatus = document.getElementById("naver-status");
+  const btnNaverFetch = document.getElementById("btn-naver-fetch");
+
+  function setNaverStatus(msg, kind) {
+    naverStatus.textContent = msg || "";
+    naverStatus.className = "naver-status" + (kind ? " " + kind : "");
+  }
+
+  function isGitHubPagesHost() {
+    return /(^|\.)github\.io$/i.test(location.hostname || "");
+  }
+
+  async function fetchNaverPlace() {
+    const url = naverUrlInput.value.trim();
+    if (!url) {
+      setNaverStatus("네이버 플레이스 링크를 입력해 주세요.", "err");
+      naverUrlInput.focus();
+      return;
+    }
+    btnNaverFetch.disabled = true;
+    setNaverStatus("불러오는 중...", "loading");
+    try {
+      const res = await fetch("/api/naver-place?url=" + encodeURIComponent(url));
+      const contentType = res.headers.get("content-type") || "";
+      if (res.status === 404 || (res.ok && !contentType.includes("application/json"))) {
+        setNaverStatus(STATIC_HOST_MESSAGE, "err");
+        return;
+      }
+      let payload;
+      try {
+        payload = await res.json();
+      } catch (e) {
+        setNaverStatus(isGitHubPagesHost() ? STATIC_HOST_MESSAGE : "자동 불러오기 서버 응답을 해석하지 못했습니다. 직접 입력해 주세요.", "err");
+        return;
+      }
+      if (!payload || !payload.ok) {
+        setNaverStatus((payload && payload.error) ? String(payload.error) : "매장 정보를 불러오지 못했습니다. 직접 입력해 주세요.", "err");
+        return;
+      }
+      const info = payload.data || {};
+      if (info.name) document.getElementById("st-name").value = info.name;
+      if (info.location) document.getElementById("st-location").value = info.location;
+      if (info.hours) document.getElementById("st-hours").value = info.hours;
+      if (info.feature) document.getElementById("st-feature").value = info.feature;
+      if (info.menus) document.getElementById("st-menus").value = info.menus;
+      // 실제 매장 정보로 채워졌으므로 샘플 프리셋 표시 해제
+      currentPreset = null;
+      document.querySelectorAll(".preset-btn").forEach(b => b.classList.remove("active"));
+      renderAll();
+      setNaverStatus("불러오기 완료! 부족한 메뉴만 확인 후 생성하세요.", "ok");
+    } catch (err) {
+      setNaverStatus(isGitHubPagesHost() ? STATIC_HOST_MESSAGE : "서버에 연결하지 못했습니다. 잠시 후 다시 시도하거나 직접 입력해 주세요.", "err");
+    } finally {
+      btnNaverFetch.disabled = false;
+    }
+  }
+
+  btnNaverFetch.addEventListener("click", fetchNaverPlace);
+  naverUrlInput.addEventListener("keydown", (e) => {
+    if (e.key === "Enter") {
+      e.preventDefault();
+      fetchNaverPlace();
+    }
+  });
 
   loadPreset("seafood");
 </script>
