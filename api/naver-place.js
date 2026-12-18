@@ -1,6 +1,6 @@
 // Vercel Node.js Serverless Function
 // 네이버 플레이스 링크(단축 URL / 지도 URL / 모바일 플레이스 URL)를 받아
-// 매장명·주소·영업시간·특징·메뉴를 추출해 JSON으로 반환합니다.
+// 매장명·카테고리·주소·영업시간·특징·메뉴를 추출해 JSON으로 반환합니다.
 //
 //   GET  /api/naver-place?url=https://naver.me/...
 //   POST /api/naver-place   { "url": "https://..." }
@@ -521,6 +521,7 @@ export function extractPlaceInfo(state, id, sourceUrl) {
   const detail = findPlaceDetail(state) || {};
 
   const name = String(base.name || "").trim();
+  const category = String(base.category || "").trim();
   const location = String(base.roadAddress || base.address || "").trim();
 
   const hours =
@@ -529,21 +530,23 @@ export function extractPlaceInfo(state, id, sourceUrl) {
     summarizeOldBusinessHours(base.businessHours) ||
     "";
 
+  // 특징(feature): 대표 리뷰 한 문장 + 편의시설 상위 4개만 깔끔하게 조합.
+  // 카테고리는 별도 필드(category)로 내려주고, 둘 다 없을 때만 특징에 대신 채운다.
   const featureParts = [];
   const pushUnique = (v) => {
     const s = String(v || "").trim();
     if (s && !featureParts.includes(s)) featureParts.push(s);
   };
-  pushUnique(base.category);
   const microReviews = Array.isArray(base.microReviews) ? base.microReviews : [];
   if (microReviews.length) pushUnique(firstSentence(microReviews[0]));
   const conveniences = Array.isArray(base.conveniences) ? base.conveniences : [];
   for (const c of conveniences.slice(0, 4)) pushUnique(c);
+  if (!featureParts.length && category) pushUnique(category);
   const feature = featureParts.join(" · ");
 
   const menus = formatMenus(collectMenuItems(state, detail));
 
-  return { name, location, hours, feature, menus, sourceUrl: sourceUrl || "" };
+  return { name, category, location, hours, feature, menus, sourceUrl: sourceUrl || "" };
 }
 
 async function readRequestBody(req) {

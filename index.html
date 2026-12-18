@@ -111,31 +111,6 @@
     font-weight: 800;
   }
 
-  .preset-row {
-    display: flex;
-    gap: 6px;
-    flex-wrap: wrap;
-    margin-bottom: 14px;
-  }
-  .preset-btn {
-    appearance: none;
-    border: 1px solid var(--border);
-    background: var(--surface-2);
-    color: var(--text);
-    font-family: var(--font-sans);
-    font-size: 12.5px;
-    font-weight: 600;
-    padding: 7px 11px;
-    min-height: 36px;
-    border-radius: 9px;
-    cursor: pointer;
-  }
-  .preset-btn.active {
-    background: var(--text);
-    color: #FFFFFF;
-    border-color: var(--text);
-  }
-
   /* Naver Place auto-fill */
   .naver-box {
     background: var(--accent-bg);
@@ -290,10 +265,29 @@
     padding-bottom: 12px;
     margin-bottom: 12px;
   }
+  .store-cat-tag {
+    display: inline-block;
+    margin-bottom: 6px;
+    padding: 3px 9px;
+    border-radius: 999px;
+    background: var(--accent-bg);
+    color: var(--accent);
+    border: 1px solid rgba(234, 88, 12, 0.22);
+    font-size: 11.5px;
+    font-weight: 700;
+    line-height: 1.4;
+  }
   .store-title {
     margin: 0 0 4px;
     font-size: 20px;
     font-weight: 800;
+  }
+  .empty-state {
+    padding: 26px 12px;
+    text-align: center;
+    font-size: 13px;
+    line-height: 1.6;
+    color: var(--muted);
   }
   .store-meta {
     display: grid;
@@ -425,18 +419,13 @@
         <div class="brand-sub">식당·카페 다국어 마케팅 자동화</div>
       </div>
     </div>
-    <span class="pill">MVP · 시연용</span>
+    <span class="pill">Beta</span>
   </header>
 
   <div class="grid">
     <!-- Left: Store Input -->
     <section class="card">
-      <h2 class="card-title">1. 매장 정보 입력</h2>
-      <div class="preset-row">
-        <button type="button" class="preset-btn active" data-preset="seafood">해운대 해산물</button>
-        <button type="button" class="preset-btn" data-preset="cafe">광안리 오션뷰 카페</button>
-        <button type="button" class="preset-btn" data-preset="gukbap">서면 돼지국밥</button>
-      </div>
+      <h2 class="card-title">매장 정보</h2>
 
       <div class="naver-box">
         <label class="lbl" for="naver-url">네이버 플레이스 링크로 자동 채우기</label>
@@ -448,7 +437,10 @@
       </div>
 
       <label class="lbl" for="st-name">상호명</label>
-      <input id="st-name" class="inp" type="text">
+      <input id="st-name" class="inp" type="text" placeholder="예: 광안 오션테이블 (링크 불러오기 시 자동 입력)">
+
+      <label class="lbl" for="st-category">업종 / 카테고리</label>
+      <input id="st-category" class="inp" type="text" placeholder="예: 일식당, 카페, 해산물, 돼지국밥 (링크 불러오기 시 자동 입력)">
 
       <label class="lbl" for="st-location">위치</label>
       <input id="st-location" class="inp" type="text" placeholder="예: 부산 해운대구 구남로 · 해운대역 5번 출구 도보 4분">
@@ -460,7 +452,7 @@
       <input id="st-feature" class="inp" type="text" placeholder="예: 매일 아침 산지 직송 생물 해산물 · 단체석·유아의자 완비">
 
       <label class="lbl" for="st-menus">대표 메뉴 (메뉴명 / 가격 / 한줄설명)</label>
-      <textarea id="st-menus" class="inp"></textarea>
+      <textarea id="st-menus" class="inp" placeholder="메뉴명 / 가격 / 한줄설명 형식으로 한 줄에 하나씩&#10;예: 모둠 해물찜 / 48,000원 / 당일 직송 전복·낙지·꽃게"></textarea>
 
       <button type="button" class="primary-btn" id="btn-gen">다국어 메뉴 + 홍보 콘텐츠 생성</button>
     </section>
@@ -498,94 +490,6 @@
 </div>
 
 <script>
-  const PRESETS = {
-    seafood: {
-      name: "해운대 꼼꼼해물",
-      location: "부산 해운대구 구남로 · 해운대역 5번 출구 도보 4분",
-      hours: "매일 11:30–22:00 (라스트오더 21:20)",
-      feature: "매일 아침 산지 직송 생물 해산물 · 단체석·유아의자 완비",
-      menus: [
-        "모둠 해물찜 (중) / 48,000원 / 당일 직송 전복·낙지·꽃게 특제 양념",
-        "전복 해물라면 / 14,000원 / 활전복 2미가 들어간 시원한 해장 라면",
-        "성게알 비빔밥 / 18,000원 / 고소한 부산 기장 성게알과 참기름"
-      ].join("\n"),
-      trans: {
-        en: [
-          { n: "Assorted Braised Seafood (M)", p: "₩48,000", d: "Fresh abalone, octopus & crab in house spicy sauce" },
-          { n: "Abalone Seafood Ramen", p: "₩14,000", d: "Rich seafood broth topped with 2 live abalones" },
-          { n: "Sea Urchin Bibimbap", p: "₩18,000", d: "Fresh Gijang sea urchin roe over warm rice" }
-        ],
-        ja: [
-          { n: "海鮮蒸し盛り合わせ（中）", p: "48,000ウォン", d: "当日直送のアワビ・タコ・ワタリガニ特製ソース" },
-          { n: "アワビ海鮮ラーメン", p: "14,000ウォン", d: "活アワビ2個入りの旨辛海鮮スープ" },
-          { n: "ウニビビンバ", p: "18,000ウォン", d: "釜山機張産の新鮮なウニとごま油" }
-        ],
-        zh: [
-          { n: "綜合辣燉海鮮（中）", p: "48,000韓元", d: "當日直送鮑魚、章魚與花蟹特製辣醬" },
-          { n: "鮑魚海鮮拉麵", p: "14,000韓元", d: "放入2顆活鮑魚的鮮甜海鮮湯頭" },
-          { n: "海膽拌飯", p: "18,000韓元", d: "釜山機張新鮮海膽搭配香濃芝麻油" }
-        ]
-      }
-    },
-    cafe: {
-      name: "광안 오션테이블",
-      location: "부산 수영구 광안해변로 · 광안리 해변 도보 2분",
-      hours: "매일 10:00–22:00 (라스트오더 21:30)",
-      feature: "광안대교 정면 오션뷰 · 루프탑 야외석·반려동물 동반 가능",
-      menus: [
-        "솔티드 캐러멜 라떼 / 6,500원 / 수제 소금 캐러멜과 스페셜티 에스프레소",
-        "부산 유자 에이드 / 7,000원 / 남해 유자청으로 만든 상큼한 시그니처",
-        "바스크 치즈케이크 / 8,500원 / 매일 아침 매장에서 굽는 촉촉한 치즈케이크"
-      ].join("\n"),
-      trans: {
-        en: [
-          { n: "Salted Caramel Latte", p: "₩6,500", d: "House-made salted caramel with specialty espresso" },
-          { n: "Busan Yuzu Ade", p: "₩7,000", d: "Refreshing sparkling yuzu citrus drink" },
-          { n: "Basque Cheesecake", p: "₩8,500", d: "Baked fresh every morning in-house" }
-        ],
-        ja: [
-          { n: "ソルテッドキャラメルラテ", p: "6,500ウォン", d: "自家製塩キャラメルとスペシャルティコーヒー" },
-          { n: "釜山ゆずエイド", p: "7,000ウォン", d: "爽やかな柚子シロップのスパークリング" },
-          { n: "バスクチーズケーキ", p: "8,500ウォン", d: "毎朝店内で焼き上げる濃厚チーズケーキ" }
-        ],
-        zh: [
-          { n: "海鹽焦糖拿鐵", p: "6,500韓元", d: "手工海鹽焦糖搭配精品濃縮咖啡" },
-          { n: "釜山柚子氣泡飲", p: "7,000韓元", d: "清爽柚子果醬調製的招牌氣泡飲" },
-          { n: "巴斯克乳酪蛋糕", p: "8,500韓元", d: "每日早晨店內現烤綿密乳酪蛋糕" }
-        ]
-      }
-    },
-    gukbap: {
-      name: "서면 남포진국",
-      location: "부산 부산진구 서면로 · 서면역 3번 출구 도보 3분",
-      hours: "24시간 연중무휴",
-      feature: "1인 혼밥 가능 · 12시간 고아낸 진국 육수 · 포장·배달 가능",
-      menus: [
-        "진국 돼지국밥 / 10,000원 / 12시간 푹 고아낸 맑고 깊은 사골 육수",
-        "수육 백반 / 13,000원 / 야들야들한 항정살·삼겹살 수육과 국물",
-        "순대 한 접시 / 12,000원 / 찹쌀·야채가 꽉 찬 수제 순대"
-      ].join("\n"),
-      trans: {
-        en: [
-          { n: "Busan Pork Rice Soup", p: "₩10,000", d: "12-hour slow-simmered pork bone broth with tender slices" },
-          { n: "Boiled Pork Set (Suyuk)", p: "₩13,000", d: "Tender pork belly & jowl with rich broth" },
-          { n: "Korean Blood Sausage Plate", p: "₩12,000", d: "House-made sundae stuffed with glutinous rice & veggies" }
-        ],
-        ja: [
-          { n: "釜山テジクッパ", p: "10,000ウォン", d: "12時間じっくり煮込んだ濃厚豚骨スープ" },
-          { n: "スユク定食（茹で豚）", p: "13,000ウォン", d: "柔らかい豚肉盛り合わせとスープのセット" },
-          { n: "自家製スンデ", p: "12,000ウォン", d: "もち米と野菜たっぷりの手作りスンデ" }
-        ],
-        zh: [
-          { n: "釜山豬肉湯飯", p: "10,000韓元", d: "熬煮12小時的濃郁大骨湯頭" },
-          { n: "白切肉定食", p: "13,000韓元", d: "軟嫩豬頸肉與五花肉搭配熱湯" },
-          { n: "手工血腸拼盤", p: "12,000韓元", d: "糯米與蔬菜飽滿的手工血腸" }
-        ]
-      }
-    }
-  };
-
-  let currentPreset = "seafood";
   let currentLang = "ko";
   const approvedMap = {};
 
@@ -603,22 +507,11 @@
 
   function getStoreMeta() {
     return {
+      category: document.getElementById("st-category").value.trim(),
       location: document.getElementById("st-location").value.trim(),
       hours: document.getElementById("st-hours").value.trim(),
       feature: document.getElementById("st-feature").value.trim()
     };
-  }
-
-  function loadPreset(key) {
-    currentPreset = key;
-    const p = PRESETS[key];
-    document.getElementById("st-name").value = p.name;
-    document.getElementById("st-location").value = p.location;
-    document.getElementById("st-hours").value = p.hours;
-    document.getElementById("st-feature").value = p.feature;
-    document.getElementById("st-menus").value = p.menus;
-    document.querySelectorAll(".preset-btn").forEach(b => b.classList.toggle("active", b.dataset.preset === key));
-    renderAll();
   }
 
   function parseMenus() {
@@ -628,13 +521,21 @@
     }).filter(x => x.n);
   }
 
+  function hasAnyStoreInfo(name, meta, items) {
+    return !!(name || meta.category || meta.location || meta.hours || meta.feature || (items && items.length));
+  }
+
   function renderQR() {
     const name = document.getElementById("st-name").value.trim();
     const meta = getStoreMeta();
     const labels = META_LABELS[currentLang] || META_LABELS.ko;
-    const koMenus = parseMenus();
-    const presetObj = PRESETS[currentPreset];
-    const items = currentLang === "ko" ? koMenus : ((presetObj && presetObj.trans && presetObj.trans[currentLang]) || koMenus);
+    const items = parseMenus();
+
+    if (!hasAnyStoreInfo(name, meta, items)) {
+      document.getElementById("qr-preview").innerHTML =
+        `<div class="empty-state">매장 정보를 입력하거나 네이버 플레이스 링크를 불러오면<br>다국어 QR 메뉴 미리보기가 여기에 표시됩니다.</div>`;
+      return;
+    }
 
     const noticeText = {
       ko: "사장님 확인 완료 · 가격/알레르기 정보는 매장 기준과 동일합니다.",
@@ -652,18 +553,21 @@
         </div>`)
       .join("");
 
+    const headHtml = [
+      meta.category ? `<span class="store-cat-tag">${esc(meta.category)}</span>` : "",
+      name ? `<h3 class="store-title">${esc(name)}</h3>` : "",
+      metaHtml ? `<div class="store-meta">${metaHtml}</div>` : ""
+    ].filter(Boolean).join("");
+
     document.getElementById("qr-preview").innerHTML = `
-      <div class="store-head">
-        <h3 class="store-title">${esc(name)}</h3>
-        ${metaHtml ? `<div class="store-meta">${metaHtml}</div>` : ""}
-      </div>
+      ${headHtml ? `<div class="store-head">${headHtml}</div>` : ""}
       ${items.map(m => `
         <div class="menu-row">
           <div>
-            <div class="menu-name">${m.n}</div>
-            <div class="menu-desc">${m.d}</div>
+            <div class="menu-name">${esc(m.n)}</div>
+            <div class="menu-desc">${esc(m.d)}</div>
           </div>
-          <div class="menu-price">${m.p}</div>
+          <div class="menu-price">${esc(m.p)}</div>
         </div>
       `).join("")}
       <div class="notice-box">${noticeText}</div>
@@ -671,9 +575,18 @@
   }
 
   function renderSNS() {
-    const name = document.getElementById("st-name").value.trim();
+    const nameInput = document.getElementById("st-name").value.trim();
     const meta = getStoreMeta();
-    const firstMenu = parseMenus()[0]?.n || "시그니처 메뉴";
+    const menus = parseMenus();
+    const snsRoot = document.getElementById("sns-list");
+
+    if (!hasAnyStoreInfo(nameInput, meta, menus)) {
+      snsRoot.innerHTML = `<div class="empty-state">매장 정보를 입력하면 인스타그램·릴스·블로그 초안이 자동으로 만들어집니다.</div>`;
+      return;
+    }
+
+    const name = nameInput || "우리 매장";
+    const firstMenu = menus[0]?.n || "시그니처 메뉴";
 
     const instaMeta = [
       meta.location ? `📍 위치: ${meta.location}` : "",
@@ -730,7 +643,17 @@
   }
 
   function renderCal() {
-    const name = document.getElementById("st-name").value.trim();
+    const nameInput = document.getElementById("st-name").value.trim();
+    const meta = getStoreMeta();
+    const menus = parseMenus();
+    const calRoot = document.getElementById("cal-list");
+
+    if (!hasAnyStoreInfo(nameInput, meta, menus)) {
+      calRoot.innerHTML = `<div class="empty-state">매장 정보를 입력하면 이번 달 승인 캘린더 초안이 표시됩니다.</div>`;
+      return;
+    }
+
+    const name = nameInput || "우리 매장";
     const rows = [
       { id: "c1", day: "1주차 · 화", txt: `[인스타 릴스] ${name} 시그니처 메뉴 15초 컷` },
       { id: "c2", day: "1주차 · 금", txt: `[구글 매장 소식] 주말 영업 안내 (영/일/중)` },
@@ -746,7 +669,7 @@
       div.innerHTML = `
         <div class="cal-info">
           <div class="cal-day">${r.day}</div>
-          <div class="cal-txt">${r.txt}</div>
+          <div class="cal-txt">${esc(r.txt)}</div>
         </div>
         <button type="button" class="approve-btn ${ok ? "ok" : ""}">${ok ? "승인됨" : "사장님 승인"}</button>
       `;
@@ -764,7 +687,6 @@
     renderCal();
   }
 
-  document.querySelectorAll(".preset-btn").forEach(b => b.addEventListener("click", () => loadPreset(b.dataset.preset)));
   document.querySelectorAll(".lang-btn").forEach(b => b.addEventListener("click", () => {
     currentLang = b.dataset.lang;
     document.querySelectorAll(".lang-btn").forEach(x => x.classList.toggle("active", x === b));
@@ -776,6 +698,10 @@
     document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "panel-" + t));
   }));
   document.getElementById("btn-gen").addEventListener("click", renderAll);
+  // 입력값을 수정하면 미리보기·생성 결과가 바로 갱신됩니다.
+  ["st-name", "st-category", "st-location", "st-hours", "st-feature", "st-menus"].forEach(id => {
+    document.getElementById(id).addEventListener("input", renderAll);
+  });
 
   // ---- 네이버 플레이스 링크 자동 채우기 ----
   const STATIC_HOST_MESSAGE = "현재 주소는 정적 호스팅(GitHub Pages)이라 자동 불러오기 서버 연결이 필요합니다. 직접 입력하거나 Vercel 주소에서 이용해 주세요.";
@@ -821,13 +747,11 @@
       }
       const info = payload.data || {};
       if (info.name) document.getElementById("st-name").value = info.name;
+      if (info.category !== undefined) document.getElementById("st-category").value = info.category || "";
       if (info.location) document.getElementById("st-location").value = info.location;
       if (info.hours) document.getElementById("st-hours").value = info.hours;
       if (info.feature) document.getElementById("st-feature").value = info.feature;
       if (info.menus) document.getElementById("st-menus").value = info.menus;
-      // 실제 매장 정보로 채워졌으므로 샘플 프리셋 표시 해제
-      currentPreset = null;
-      document.querySelectorAll(".preset-btn").forEach(b => b.classList.remove("active"));
       renderAll();
       setNaverStatus("불러오기 완료! 부족한 메뉴만 확인 후 생성하세요.", "ok");
     } catch (err) {
@@ -845,7 +769,7 @@
     }
   });
 
-  loadPreset("seafood");
+  renderAll();
 </script>
 </body>
 </html>
