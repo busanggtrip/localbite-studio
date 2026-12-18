@@ -1,0 +1,646 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>LocalBite Studio · 글로벌 매장 마케팅 AI</title>
+<style>
+  :root {
+    --bg: #FAF8F5;
+    --surface: #FFFFFF;
+    --surface-2: #F3EFEA;
+    --border: #E5DFD7;
+    --text: #1C1917;
+    --muted: #78716C;
+    --accent: #EA580C;
+    --accent-bg: #FFF7ED;
+    --mint: #059669;
+    --mint-bg: #ECFDF5;
+    --font-sans: -apple-system, BlinkMacSystemFont, 'Pretendard', 'Apple SD Gothic Neo', system-ui, sans-serif;
+    --font-mono: ui-monospace, 'JetBrains Mono', monospace;
+  }
+
+  * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: var(--font-sans);
+    line-height: 1.5;
+    overflow-x: hidden;
+  }
+  body { padding-bottom: 48px; }
+
+  .wrap {
+    max-width: 960px;
+    margin: 0 auto;
+    padding: 18px 16px 32px;
+  }
+
+  /* Header */
+  .nav {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    padding-bottom: 16px;
+    border-bottom: 1px solid var(--border);
+    margin-bottom: 18px;
+  }
+  .brand {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+  }
+  .logo-dot {
+    width: 34px;
+    height: 34px;
+    border-radius: 10px;
+    background: var(--accent);
+    color: #FFFFFF;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: 800;
+    font-size: 16px;
+  }
+  .brand-name {
+    font-size: 18px;
+    font-weight: 800;
+    letter-spacing: -0.02em;
+  }
+  .brand-sub {
+    font-size: 12px;
+    color: var(--muted);
+  }
+  .pill {
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 11px;
+    border-radius: 999px;
+    background: var(--accent-bg);
+    color: var(--accent);
+    border: 1px solid rgba(234, 88, 12, 0.25);
+    white-space: nowrap;
+  }
+
+  /* Layout */
+  .grid {
+    display: grid;
+    grid-template-columns: 1fr;
+    gap: 16px;
+  }
+  @media (min-width: 820px) {
+    .grid {
+      grid-template-columns: 360px 1fr;
+      align-items: start;
+    }
+  }
+
+  .card {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px;
+    box-shadow: 0 2px 8px rgba(28, 25, 23, 0.03);
+  }
+  .card-title {
+    margin: 0 0 12px;
+    font-size: 16px;
+    font-weight: 800;
+  }
+
+  .preset-row {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .preset-btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface-2);
+    color: var(--text);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 600;
+    padding: 7px 11px;
+    min-height: 36px;
+    border-radius: 9px;
+    cursor: pointer;
+  }
+  .preset-btn.active {
+    background: var(--text);
+    color: #FFFFFF;
+    border-color: var(--text);
+  }
+
+  label.lbl {
+    display: block;
+    font-size: 12.5px;
+    font-weight: 700;
+    color: var(--muted);
+    margin-bottom: 5px;
+  }
+  input.inp, textarea.inp {
+    width: 100%;
+    font-family: var(--font-sans);
+    font-size: 14px;
+    color: var(--text);
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 10px 12px;
+    margin-bottom: 12px;
+  }
+  textarea.inp {
+    min-height: 98px;
+    resize: vertical;
+  }
+
+  .primary-btn {
+    appearance: none;
+    width: 100%;
+    min-height: 48px;
+    border: 0;
+    border-radius: 12px;
+    background: var(--accent);
+    color: #FFFFFF;
+    font-family: var(--font-sans);
+    font-size: 15px;
+    font-weight: 700;
+    cursor: pointer;
+  }
+  .primary-btn:active { opacity: 0.9; transform: scale(0.99); }
+
+  /* Output Tabs */
+  .tabs {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 6px;
+    background: var(--surface-2);
+    padding: 4px;
+    border-radius: 12px;
+    margin-bottom: 16px;
+  }
+  .tab-btn {
+    appearance: none;
+    border: 0;
+    background: transparent;
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 13px;
+    font-weight: 700;
+    min-height: 40px;
+    border-radius: 9px;
+    cursor: pointer;
+  }
+  .tab-btn.active {
+    background: var(--surface);
+    color: var(--text);
+    box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+  }
+
+  .panel { display: none; }
+  .panel.active { display: block; }
+
+  /* Lang Bar */
+  .lang-bar {
+    display: flex;
+    gap: 6px;
+    flex-wrap: wrap;
+    margin-bottom: 14px;
+  }
+  .lang-btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--muted);
+    font-family: var(--font-sans);
+    font-size: 12.5px;
+    font-weight: 700;
+    padding: 7px 12px;
+    min-height: 36px;
+    border-radius: 999px;
+    cursor: pointer;
+  }
+  .lang-btn.active {
+    background: var(--accent);
+    color: #FFFFFF;
+    border-color: var(--accent);
+  }
+
+  /* QR Menu Preview */
+  .qr-phone {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 16px;
+    padding: 18px;
+  }
+  .store-head {
+    border-bottom: 1px solid var(--border);
+    padding-bottom: 12px;
+    margin-bottom: 12px;
+  }
+  .store-title {
+    margin: 0 0 4px;
+    font-size: 20px;
+    font-weight: 800;
+  }
+  .store-meta {
+    font-size: 13px;
+    color: var(--muted);
+  }
+  .menu-row {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 12px;
+    padding: 12px 0;
+    border-bottom: 1px dashed var(--border);
+  }
+  .menu-row:last-child { border-bottom: 0; }
+  .menu-name { font-size: 15px; font-weight: 700; }
+  .menu-desc { font-size: 13px; color: var(--muted); margin-top: 2px; }
+  .menu-price {
+    font-family: var(--font-mono);
+    font-size: 14.5px;
+    font-weight: 700;
+    color: var(--accent);
+    white-space: nowrap;
+  }
+  .notice-box {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: 10px;
+    background: var(--mint-bg);
+    color: #065F46;
+    font-size: 12.5px;
+    font-weight: 600;
+  }
+
+  /* Content cards */
+  .gen-box {
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    padding: 14px;
+    margin-bottom: 12px;
+  }
+  .gen-head {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-bottom: 8px;
+  }
+  .gen-title { font-size: 13.5px; font-weight: 800; }
+  .copy-btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 5px 10px;
+    min-height: 32px;
+    border-radius: 8px;
+    cursor: pointer;
+  }
+  .gen-text {
+    white-space: pre-wrap;
+    font-size: 13.5px;
+    color: var(--text);
+    margin: 0;
+  }
+
+  /* Calendar */
+  .cal-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+    padding: 12px;
+    background: var(--bg);
+    border: 1px solid var(--border);
+    border-radius: 12px;
+    margin-bottom: 8px;
+  }
+  .cal-info { min-width: 0; flex: 1; }
+  .cal-day { font-family: var(--font-mono); font-size: 11.5px; color: var(--accent); font-weight: 700; }
+  .cal-txt { font-size: 13.5px; font-weight: 600; }
+  .approve-btn {
+    appearance: none;
+    border: 1px solid var(--border);
+    background: var(--surface);
+    color: var(--text);
+    font-size: 12.5px;
+    font-weight: 700;
+    min-height: 38px;
+    padding: 6px 12px;
+    border-radius: 9px;
+    cursor: pointer;
+    white-space: nowrap;
+  }
+  .approve-btn.ok {
+    background: var(--mint);
+    border-color: var(--mint);
+    color: #FFFFFF;
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header class="nav">
+    <div class="brand">
+      <div class="logo-dot">L</div>
+      <div>
+        <div class="brand-name">LocalBite Studio</div>
+        <div class="brand-sub">식당·카페 다국어 마케팅 자동화</div>
+      </div>
+    </div>
+    <span class="pill">MVP · 시연용</span>
+  </header>
+
+  <div class="grid">
+    <!-- Left: Store Input -->
+    <section class="card">
+      <h2 class="card-title">1. 매장 정보 입력</h2>
+      <div class="preset-row">
+        <button type="button" class="preset-btn active" data-preset="seafood">해운대 해산물</button>
+        <button type="button" class="preset-btn" data-preset="cafe">광안리 오션뷰 카페</button>
+        <button type="button" class="preset-btn" data-preset="gukbap">서면 돼지국밥</button>
+      </div>
+
+      <label class="lbl" for="st-name">상호명</label>
+      <input id="st-name" class="inp" type="text">
+
+      <label class="lbl" for="st-area">위치 · 영업시간 · 특징</label>
+      <input id="st-area" class="inp" type="text">
+
+      <label class="lbl" for="st-menus">대표 메뉴 (메뉴명 / 가격 / 한줄설명)</label>
+      <textarea id="st-menus" class="inp"></textarea>
+
+      <button type="button" class="primary-btn" id="btn-gen">다국어 메뉴 + 홍보 콘텐츠 생성</button>
+    </section>
+
+    <!-- Right: Generated Outputs -->
+    <section class="card">
+      <div class="tabs">
+        <button type="button" class="tab-btn active" data-tab="qr">QR 다국어 메뉴</button>
+        <button type="button" class="tab-btn" data-tab="sns">SNS · 릴스 · 블로그</button>
+        <button type="button" class="tab-btn" data-tab="cal">월간 승인 캘린더</button>
+      </div>
+
+      <!-- TAB 1: QR Multilingual Menu -->
+      <div id="panel-qr" class="panel active">
+        <div class="lang-bar">
+          <button type="button" class="lang-btn active" data-lang="ko">한국어</button>
+          <button type="button" class="lang-btn" data-lang="en">English</button>
+          <button type="button" class="lang-btn" data-lang="ja">日本語</button>
+          <button type="button" class="lang-btn" data-lang="zh">繁體中文</button>
+        </div>
+        <div class="qr-phone" id="qr-preview"></div>
+      </div>
+
+      <!-- TAB 2: SNS / Reels / Blog -->
+      <div id="panel-sns" class="panel">
+        <div id="sns-list"></div>
+      </div>
+
+      <!-- TAB 3: Monthly Calendar -->
+      <div id="panel-cal" class="panel">
+        <div id="cal-list"></div>
+      </div>
+    </section>
+  </div>
+</div>
+
+<script>
+  const PRESETS = {
+    seafood: {
+      name: "해운대 꼼꼼해물",
+      area: "부산 해운대구 · 11:30~22:00 · 해운대역 도보 5분, 2인 세트 인기",
+      menus: [
+        "모둠 해물찜 (중) / 48,000원 / 당일 직송 전복·낙지·꽃게 특제 양념",
+        "전복 해물라면 / 14,000원 / 활전복 2미가 들어간 시원한 해장 라면",
+        "성게알 비빔밥 / 18,000원 / 고소한 부산 기장 성게알과 참기름"
+      ].join("\n"),
+      trans: {
+        en: [
+          { n: "Assorted Braised Seafood (M)", p: "₩48,000", d: "Fresh abalone, octopus & crab in house spicy sauce" },
+          { n: "Abalone Seafood Ramen", p: "₩14,000", d: "Rich seafood broth topped with 2 live abalones" },
+          { n: "Sea Urchin Bibimbap", p: "₩18,000", d: "Fresh Gijang sea urchin roe over warm rice" }
+        ],
+        ja: [
+          { n: "海鮮蒸し盛り合わせ（中）", p: "48,000ウォン", d: "当日直送のアワビ・タコ・ワタリガニ特製ソース" },
+          { n: "アワビ海鮮ラーメン", p: "14,000ウォン", d: "活アワビ2個入りの旨辛海鮮スープ" },
+          { n: "ウニビビンバ", p: "18,000ウォン", d: "釜山機張産の新鮮なウニとごま油" }
+        ],
+        zh: [
+          { n: "綜合辣燉海鮮（中）", p: "48,000韓元", d: "當日直送鮑魚、章魚與花蟹特製辣醬" },
+          { n: "鮑魚海鮮拉麵", p: "14,000韓元", d: "放入2顆活鮑魚的鮮甜海鮮湯頭" },
+          { n: "海膽拌飯", p: "18,000韓元", d: "釜山機張新鮮海膽搭配香濃芝麻油" }
+        ]
+      }
+    },
+    cafe: {
+      name: "광안 오션테이블",
+      area: "부산 수영구 광안리 · 10:00~22:00 · 광안대교 정면 오션뷰",
+      menus: [
+        "솔티드 캐러멜 라떼 / 6,500원 / 수제 소금 캐러멜과 스페셜티 에스프레소",
+        "부산 유자 에이드 / 7,000원 / 남해 유자청으로 만든 상큼한 시그니처",
+        "바스크 치즈케이크 / 8,500원 / 매일 아침 매장에서 굽는 촉촉한 치즈케이크"
+      ].join("\n"),
+      trans: {
+        en: [
+          { n: "Salted Caramel Latte", p: "₩6,500", d: "House-made salted caramel with specialty espresso" },
+          { n: "Busan Yuzu Ade", p: "₩7,000", d: "Refreshing sparkling yuzu citrus drink" },
+          { n: "Basque Cheesecake", p: "₩8,500", d: "Baked fresh every morning in-house" }
+        ],
+        ja: [
+          { n: "ソルテッドキャラメルラテ", p: "6,500ウォン", d: "自家製塩キャラメルとスペシャルティコーヒー" },
+          { n: "釜山ゆずエイド", p: "7,000ウォン", d: "爽やかな柚子シロップのスパークリング" },
+          { n: "バスクチーズケーキ", p: "8,500ウォン", d: "毎朝店内で焼き上げる濃厚チーズケーキ" }
+        ],
+        zh: [
+          { n: "海鹽焦糖拿鐵", p: "6,500韓元", d: "手工海鹽焦糖搭配精品濃縮咖啡" },
+          { n: "釜山柚子氣泡飲", p: "7,000韓元", d: "清爽柚子果醬調製的招牌氣泡飲" },
+          { n: "巴斯克乳酪蛋糕", p: "8,500韓元", d: "每日早晨店內現烤綿密乳酪蛋糕" }
+        ]
+      }
+    },
+    gukbap: {
+      name: "서면 남포진국",
+      area: "부산 부산진구 서면 · 24시간 영업 · 1인 혼밥 가능",
+      menus: [
+        "진국 돼지국밥 / 10,000원 / 12시간 푹 고아낸 맑고 깊은 사골 육수",
+        "수육 백반 / 13,000원 / 야들야들한 항정살·삼겹살 수육과 국물",
+        "순대 한 접시 / 12,000원 / 찹쌀·야채가 꽉 찬 수제 순대"
+      ].join("\n"),
+      trans: {
+        en: [
+          { n: "Busan Pork Rice Soup", p: "₩10,000", d: "12-hour slow-simmered pork bone broth with tender slices" },
+          { n: "Boiled Pork Set (Suyuk)", p: "₩13,000", d: "Tender pork belly & jowl with rich broth" },
+          { n: "Korean Blood Sausage Plate", p: "₩12,000", d: "House-made sundae stuffed with glutinous rice & veggies" }
+        ],
+        ja: [
+          { n: "釜山テジクッパ", p: "10,000ウォン", d: "12時間じっくり煮込んだ濃厚豚骨スープ" },
+          { n: "スユク定食（茹で豚）", p: "13,000ウォン", d: "柔らかい豚肉盛り合わせとスープのセット" },
+          { n: "自家製スンデ", p: "12,000ウォン", d: "もち米と野菜たっぷりの手作りスンデ" }
+        ],
+        zh: [
+          { n: "釜山豬肉湯飯", p: "10,000韓元", d: "熬煮12小時的濃郁大骨湯頭" },
+          { n: "白切肉定食", p: "13,000韓元", d: "軟嫩豬頸肉與五花肉搭配熱湯" },
+          { n: "手工血腸拼盤", p: "12,000韓元", d: "糯米與蔬菜飽滿的手工血腸" }
+        ]
+      }
+    }
+  };
+
+  let currentPreset = "seafood";
+  let currentLang = "ko";
+  const approvedMap = {};
+
+  function loadPreset(key) {
+    currentPreset = key;
+    const p = PRESETS[key];
+    document.getElementById("st-name").value = p.name;
+    document.getElementById("st-area").value = p.area;
+    document.getElementById("st-menus").value = p.menus;
+    document.querySelectorAll(".preset-btn").forEach(b => b.classList.toggle("active", b.dataset.preset === key));
+    renderAll();
+  }
+
+  function parseMenus() {
+    return document.getElementById("st-menus").value.split("\n").map(line => {
+      const parts = line.split("/").map(s => s.trim());
+      return { n: parts[0] || "", p: parts[1] || "", d: parts[2] || "" };
+    }).filter(x => x.n);
+  }
+
+  function renderQR() {
+    const name = document.getElementById("st-name").value.trim();
+    const area = document.getElementById("st-area").value.trim();
+    const koMenus = parseMenus();
+    const presetObj = PRESETS[currentPreset];
+    const items = currentLang === "ko" ? koMenus : (presetObj.trans[currentLang] || koMenus);
+
+    const noticeText = {
+      ko: "사장님 확인 완료 · 가격/알레르기 정보는 매장 기준과 동일합니다.",
+      en: "Verified by store · Allergies? Please ask staff before ordering.",
+      ja: "店舗確認済み · アレルギーがある場合はスタッフまでお声がけください。",
+      zh: "店家已確認 · 如有過敏食材請於點餐前告知店員。"
+    }[currentLang];
+
+    document.getElementById("qr-preview").innerHTML = `
+      <div class="store-head">
+        <h3 class="store-title">${name}</h3>
+        <div class="store-meta">${area}</div>
+      </div>
+      ${items.map(m => `
+        <div class="menu-row">
+          <div>
+            <div class="menu-name">${m.n}</div>
+            <div class="menu-desc">${m.d}</div>
+          </div>
+          <div class="menu-price">${m.p}</div>
+        </div>
+      `).join("")}
+      <div class="notice-box">${noticeText}</div>
+    `;
+  }
+
+  function renderSNS() {
+    const name = document.getElementById("st-name").value.trim();
+    const area = document.getElementById("st-area").value.trim();
+    const firstMenu = parseMenus()[0]?.n || "시그니처 메뉴";
+
+    const blocks = [
+      {
+        title: "인스타그램 (한·영 + 해시태그 5개)",
+        text: `부산에서 이건 꼭 먹어야 해요.\n${name}의 '${firstMenu}', 첫 입부터 감동 ✨\n\nMust-try local spot in Busan! Fresh & authentic.\n📍 ${area}\n\n#부산맛집 #꼼꼼트립 #BusanFood #BusanTravel #부산여행`
+      },
+      {
+        title: "릴스 / 쇼츠 15초 대본 (얼굴·내레이션 없음)",
+        text: `[0~3초] 가게 외관 + 시그니처 메뉴 클로즈업 (자막: 부산 현지인이 줄 서는 이유)\n[3~9초] 조리/서빙 컷 3장 (자막: ${firstMenu})\n[9~15초] 위치·영업시간 자막 + "🔎 상세 후기는 네이버 '꼼꼼트립 ${name}' 검색!"`
+      },
+      {
+        title: "네이버 블로그 검색 유입 초안",
+        text: `제목: 부산 현지인 추천 ${name} | ${firstMenu} 가격·위치·솔직 후기\n\n오늘 소개할 곳은 ${area}에 위치한 '${name}'입니다.\n외국인 손님도 QR 다국어 메뉴판으로 편하게 주문할 수 있어 방문 만족도가 높은 곳이에요.`
+      }
+    ];
+
+    const root = document.getElementById("sns-list");
+    root.innerHTML = "";
+    blocks.forEach(b => {
+      const div = document.createElement("div");
+      div.className = "gen-box";
+      div.innerHTML = `
+        <div class="gen-head">
+          <span class="gen-title">${b.title}</span>
+          <button type="button" class="copy-btn">복사</button>
+        </div>
+        <pre class="gen-text">${b.text}</pre>
+      `;
+      div.querySelector(".copy-btn").addEventListener("click", (e) => {
+        navigator.clipboard?.writeText(b.text);
+        e.target.textContent = "복사됨!";
+        setTimeout(() => { e.target.textContent = "복사"; }, 1400);
+      });
+      root.appendChild(div);
+    });
+  }
+
+  function renderCal() {
+    const name = document.getElementById("st-name").value.trim();
+    const rows = [
+      { id: "c1", day: "1주차 · 화", txt: `[인스타 릴스] ${name} 시그니처 메뉴 15초 컷` },
+      { id: "c2", day: "1주차 · 금", txt: `[구글 매장 소식] 주말 영업 안내 (영/일/중)` },
+      { id: "c3", day: "2주차 · 수", txt: `[네이버 블로그] 대표 메뉴 & 주차·동선 안내` },
+      { id: "c4", day: "2주차 · 토", txt: `[인스타/스레드] 외국인 관광객 추천 주문 조합` }
+    ];
+    const root = document.getElementById("cal-list");
+    root.innerHTML = "";
+    rows.forEach(r => {
+      const ok = !!approvedMap[r.id];
+      const div = document.createElement("div");
+      div.className = "cal-row";
+      div.innerHTML = `
+        <div class="cal-info">
+          <div class="cal-day">${r.day}</div>
+          <div class="cal-txt">${r.txt}</div>
+        </div>
+        <button type="button" class="approve-btn ${ok ? "ok" : ""}">${ok ? "승인됨" : "사장님 승인"}</button>
+      `;
+      div.querySelector(".approve-btn").addEventListener("click", () => {
+        approvedMap[r.id] = !approvedMap[r.id];
+        renderCal();
+      });
+      root.appendChild(div);
+    });
+  }
+
+  function renderAll() {
+    renderQR();
+    renderSNS();
+    renderCal();
+  }
+
+  document.querySelectorAll(".preset-btn").forEach(b => b.addEventListener("click", () => loadPreset(b.dataset.preset)));
+  document.querySelectorAll(".lang-btn").forEach(b => b.addEventListener("click", () => {
+    currentLang = b.dataset.lang;
+    document.querySelectorAll(".lang-btn").forEach(x => x.classList.toggle("active", x === b));
+    renderQR();
+  }));
+  document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => {
+    const t = b.dataset.tab;
+    document.querySelectorAll(".tab-btn").forEach(x => x.classList.toggle("active", x === b));
+    document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "panel-" + t));
+  }));
+  document.getElementById("btn-gen").addEventListener("click", renderAll);
+
+  loadPreset("seafood");
+</script>
+</body>
+</html>
