@@ -249,7 +249,26 @@
     font-weight: 800;
   }
   .store-meta {
+    display: grid;
+    gap: 6px;
+    margin-top: 6px;
     font-size: 13px;
+    color: var(--muted);
+  }
+  .store-meta-row {
+    display: flex;
+    align-items: flex-start;
+    gap: 8px;
+    line-height: 1.45;
+  }
+  .store-meta-label {
+    flex: 0 0 auto;
+    font-weight: 700;
+    color: var(--text);
+    white-space: nowrap;
+  }
+  .store-meta-value {
+    min-width: 0;
     color: var(--muted);
   }
   .menu-row {
@@ -375,8 +394,14 @@
       <label class="lbl" for="st-name">상호명</label>
       <input id="st-name" class="inp" type="text">
 
-      <label class="lbl" for="st-area">위치 · 영업시간 · 특징</label>
-      <input id="st-area" class="inp" type="text">
+      <label class="lbl" for="st-location">위치</label>
+      <input id="st-location" class="inp" type="text" placeholder="예: 부산 해운대구 구남로 · 해운대역 5번 출구 도보 4분">
+
+      <label class="lbl" for="st-hours">영업시간</label>
+      <input id="st-hours" class="inp" type="text" placeholder="예: 매일 11:30–22:00 (라스트오더 21:20)">
+
+      <label class="lbl" for="st-feature">특징</label>
+      <input id="st-feature" class="inp" type="text" placeholder="예: 매일 아침 산지 직송 생물 해산물 · 단체석·유아의자 완비">
 
       <label class="lbl" for="st-menus">대표 메뉴 (메뉴명 / 가격 / 한줄설명)</label>
       <textarea id="st-menus" class="inp"></textarea>
@@ -420,7 +445,9 @@
   const PRESETS = {
     seafood: {
       name: "해운대 꼼꼼해물",
-      area: "부산 해운대구 · 11:30~22:00 · 해운대역 도보 5분, 2인 세트 인기",
+      location: "부산 해운대구 구남로 · 해운대역 5번 출구 도보 4분",
+      hours: "매일 11:30–22:00 (라스트오더 21:20)",
+      feature: "매일 아침 산지 직송 생물 해산물 · 단체석·유아의자 완비",
       menus: [
         "모둠 해물찜 (중) / 48,000원 / 당일 직송 전복·낙지·꽃게 특제 양념",
         "전복 해물라면 / 14,000원 / 활전복 2미가 들어간 시원한 해장 라면",
@@ -446,7 +473,9 @@
     },
     cafe: {
       name: "광안 오션테이블",
-      area: "부산 수영구 광안리 · 10:00~22:00 · 광안대교 정면 오션뷰",
+      location: "부산 수영구 광안해변로 · 광안리 해변 도보 2분",
+      hours: "매일 10:00–22:00 (라스트오더 21:30)",
+      feature: "광안대교 정면 오션뷰 · 루프탑 야외석·반려동물 동반 가능",
       menus: [
         "솔티드 캐러멜 라떼 / 6,500원 / 수제 소금 캐러멜과 스페셜티 에스프레소",
         "부산 유자 에이드 / 7,000원 / 남해 유자청으로 만든 상큼한 시그니처",
@@ -472,7 +501,9 @@
     },
     gukbap: {
       name: "서면 남포진국",
-      area: "부산 부산진구 서면 · 24시간 영업 · 1인 혼밥 가능",
+      location: "부산 부산진구 서면로 · 서면역 3번 출구 도보 3분",
+      hours: "24시간 연중무휴",
+      feature: "1인 혼밥 가능 · 12시간 고아낸 진국 육수 · 포장·배달 가능",
       menus: [
         "진국 돼지국밥 / 10,000원 / 12시간 푹 고아낸 맑고 깊은 사골 육수",
         "수육 백반 / 13,000원 / 야들야들한 항정살·삼겹살 수육과 국물",
@@ -502,11 +533,33 @@
   let currentLang = "ko";
   const approvedMap = {};
 
+  const META_LABELS = {
+    ko: { location: "위치", hours: "영업시간", feature: "특징" },
+    en: { location: "Location", hours: "Hours", feature: "Features" },
+    ja: { location: "場所", hours: "営業時間", feature: "特徴" },
+    zh: { location: "位置", hours: "營業時間", feature: "特色" }
+  };
+  const META_ICONS = { location: "📍", hours: "🕒", feature: "✨" };
+
+  function esc(v) {
+    return String(v ?? "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  }
+
+  function getStoreMeta() {
+    return {
+      location: document.getElementById("st-location").value.trim(),
+      hours: document.getElementById("st-hours").value.trim(),
+      feature: document.getElementById("st-feature").value.trim()
+    };
+  }
+
   function loadPreset(key) {
     currentPreset = key;
     const p = PRESETS[key];
     document.getElementById("st-name").value = p.name;
-    document.getElementById("st-area").value = p.area;
+    document.getElementById("st-location").value = p.location;
+    document.getElementById("st-hours").value = p.hours;
+    document.getElementById("st-feature").value = p.feature;
     document.getElementById("st-menus").value = p.menus;
     document.querySelectorAll(".preset-btn").forEach(b => b.classList.toggle("active", b.dataset.preset === key));
     renderAll();
@@ -521,7 +574,8 @@
 
   function renderQR() {
     const name = document.getElementById("st-name").value.trim();
-    const area = document.getElementById("st-area").value.trim();
+    const meta = getStoreMeta();
+    const labels = META_LABELS[currentLang] || META_LABELS.ko;
     const koMenus = parseMenus();
     const presetObj = PRESETS[currentPreset];
     const items = currentLang === "ko" ? koMenus : (presetObj.trans[currentLang] || koMenus);
@@ -533,10 +587,19 @@
       zh: "店家已確認 · 如有過敏食材請於點餐前告知店員。"
     }[currentLang];
 
+    const metaHtml = ["location", "hours", "feature"]
+      .filter(key => meta[key])
+      .map(key => `
+        <div class="store-meta-row">
+          <span class="store-meta-label">${META_ICONS[key]} ${labels[key]}</span>
+          <span class="store-meta-value">${esc(meta[key])}</span>
+        </div>`)
+      .join("");
+
     document.getElementById("qr-preview").innerHTML = `
       <div class="store-head">
-        <h3 class="store-title">${name}</h3>
-        <div class="store-meta">${area}</div>
+        <h3 class="store-title">${esc(name)}</h3>
+        ${metaHtml ? `<div class="store-meta">${metaHtml}</div>` : ""}
       </div>
       ${items.map(m => `
         <div class="menu-row">
@@ -553,21 +616,39 @@
 
   function renderSNS() {
     const name = document.getElementById("st-name").value.trim();
-    const area = document.getElementById("st-area").value.trim();
+    const meta = getStoreMeta();
     const firstMenu = parseMenus()[0]?.n || "시그니처 메뉴";
+
+    const instaMeta = [
+      meta.location ? `📍 위치: ${meta.location}` : "",
+      meta.hours ? `🕒 영업시간: ${meta.hours}` : "",
+      meta.feature ? `✨ 특징: ${meta.feature}` : ""
+    ].filter(Boolean).join("\n");
+
+    const reelsTime = [
+      meta.location ? `📍 위치: ${meta.location}` : "",
+      meta.hours ? `🕒 영업시간: ${meta.hours}` : ""
+    ].filter(Boolean).join(" · ");
+
+    const blogLines = [
+      meta.location ? `오늘 소개할 곳은 ${meta.location}에 위치한 '${name}'입니다.` : `오늘 소개할 곳은 '${name}'입니다.`,
+      meta.hours ? `영업시간은 ${meta.hours}입니다.` : "",
+      meta.feature ? `매장 특징은 ${meta.feature}입니다.` : "",
+      "외국인 손님도 QR 다국어 메뉴판으로 편하게 주문할 수 있어 방문 만족도가 높은 곳이에요."
+    ].filter(Boolean).join("\n");
 
     const blocks = [
       {
         title: "인스타그램 (한·영 + 해시태그 5개)",
-        text: `부산에서 이건 꼭 먹어야 해요.\n${name}의 '${firstMenu}', 첫 입부터 감동 ✨\n\nMust-try local spot in Busan! Fresh & authentic.\n📍 ${area}\n\n#부산맛집 #꼼꼼트립 #BusanFood #BusanTravel #부산여행`
+        text: `부산에서 이건 꼭 먹어야 해요.\n${name}의 '${firstMenu}', 첫 입부터 감동 ✨\n\nMust-try local spot in Busan! Fresh & authentic.${instaMeta ? "\n" + instaMeta : ""}\n\n#부산맛집 #꼼꼼트립 #BusanFood #BusanTravel #부산여행`
       },
       {
         title: "릴스 / 쇼츠 15초 대본 (얼굴·내레이션 없음)",
-        text: `[0~3초] 가게 외관 + 시그니처 메뉴 클로즈업 (자막: 부산 현지인이 줄 서는 이유)\n[3~9초] 조리/서빙 컷 3장 (자막: ${firstMenu})\n[9~15초] 위치·영업시간 자막 + "🔎 상세 후기는 네이버 '꼼꼼트립 ${name}' 검색!"`
+        text: `[0~3초] 가게 외관 + 시그니처 메뉴 클로즈업 (자막: 부산 현지인이 줄 서는 이유)\n[3~9초] 조리/서빙 컷 3장 (자막: ${firstMenu})\n[9~12초] 매장 특징 컷${meta.feature ? ` (자막: ✨ ${meta.feature})` : ""}\n[12~15초] 위치·영업시간 자막${reelsTime ? ` (${reelsTime})` : ""} + "🔎 상세 후기는 네이버 '꼼꼼트립 ${name}' 검색!"`
       },
       {
         title: "네이버 블로그 검색 유입 초안",
-        text: `제목: 부산 현지인 추천 ${name} | ${firstMenu} 가격·위치·솔직 후기\n\n오늘 소개할 곳은 ${area}에 위치한 '${name}'입니다.\n외국인 손님도 QR 다국어 메뉴판으로 편하게 주문할 수 있어 방문 만족도가 높은 곳이에요.`
+        text: `제목: 부산 현지인 추천 ${name} | ${firstMenu} 가격·위치·솔직 후기\n\n${blogLines}`
       }
     ];
 
@@ -581,7 +662,7 @@
           <span class="gen-title">${b.title}</span>
           <button type="button" class="copy-btn">복사</button>
         </div>
-        <pre class="gen-text">${b.text}</pre>
+        <pre class="gen-text">${esc(b.text)}</pre>
       `;
       div.querySelector(".copy-btn").addEventListener("click", (e) => {
         navigator.clipboard?.writeText(b.text);
