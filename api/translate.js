@@ -178,13 +178,13 @@ function splitByMarkers(joined, expectedCount) {
   return out;
 }
 
-function chunkList(list) {
+function chunkList(list, maxChars = MAX_CHARS_PER_REQUEST) {
   const chunks = [];
   let current = [];
   let chars = 0;
   for (const item of list) {
     const size = item.length + 12;
-    if (current.length && (current.length >= MAX_ITEMS_PER_REQUEST || chars + size > MAX_CHARS_PER_REQUEST)) {
+    if (current.length && (current.length >= MAX_ITEMS_PER_REQUEST || chars + size > maxChars)) {
       chunks.push(current);
       current = [];
       chars = 0;
@@ -196,7 +196,9 @@ function chunkList(list) {
   return chunks;
 }
 
-async function translateChunk(items, tl, stats) {
+async function translateChunk(items, tl, stats, inline) {
+  const glue = inline ? " " : "\n";
+
   if (items.length === 1) {
     try {
       const one = await translateOne(items[0], tl);
@@ -208,7 +210,8 @@ async function translateChunk(items, tl, stats) {
     }
   }
 
-  const joined = items.map((s, i) => `[[LB${i}]]\n${s}`).join("\n");
+  // 한 줄에 이어 붙이면(inline) 앞뒤 항목이 문맥이 되어 메뉴명 같은 짧은 단어 번역이 훨씬 자연스러워집니다.
+  const joined = items.map((s, i) => `[[LB${i}]] ${s}`).join(glue);
 
   try {
     const translated = await translateOne(joined, tl);
@@ -237,14 +240,17 @@ async function translateChunk(items, tl, stats) {
 }
 
 // 문자열 배열 → 같은 길이의 번역 배열 (중복 문자열은 한 번만 호출)
-async function translateMany(texts, tl) {
+async function translateMany(texts, tl, options = {}) {
+  const inline = !!options.inline;
   const unique = [...new Set(texts.map((t) => String(t ?? "").trim()).filter(Boolean))];
+  if (!unique.length) return texts.map(() => "");
+
   const translatedMap = new Map();
   const stats = { ok: 0, fail: 0 };
 
-  const chunks = chunkList(unique);
+  const chunks = chunkList(unique, inline ? 380 : MAX_CHARS_PER_REQUEST);
   const chunkResults = await Promise.all(
-    chunks.map((chunk) => translateChunk(chunk, tl, stats))
+    chunks.map((chunk) => translateChunk(chunk, tl, stats, inline))
   );
 
   chunkResults.flat().forEach((value, i) => {
@@ -360,19 +366,20 @@ export default async function handler(req, res) {
   }
 
   // 번역이 필요한 문자열 수집 (가격은 규칙 변환 우선)
-  // 주의: 아래에서 메뉴별로 name → desc → (필요 시) price 순서로 읽으므로 같은 순서로 쌓아야 합니다.
   const priceByIndex = source.menus.map((m) => localizePrice(m.price, lang));
-  const texts = [source.name, source.category, source.location, source.hours, source.feature];
-  const menuTextStart = texts.length;
-  source.menus.forEach((m, i) => {
-    texts.push(m.name);
-    texts.push(m.desc);
-    if (priceByIndex[i] === null) texts.push(m.price);
-  });
+  const fieldTexts = [source.name, source.category, source.location, source.hours, source.feature];
+  const nameTexts = source.menus.map((m) => m.name);
+  const descTexts = source.menus.map((m) => m.desc);
+  const priceTexts = source.menus.map((m, i) => (priceByIndex[i] === null ? m.price : ""));
 
-  let translated;
+  let fields, names, descs, prices;
   try {
-    translated = await translateMany(texts, tl);
+    [fields, names, descs, prices] = await Promise.all([
+      translateMany(fieldTexts, tl),
+      translateMany(nameTexts, tl, { inline: true }), // 메뉴명은 한 줄로 이어 보내 문맥을 살립니다
+      translateMany(descTexts, tl),
+      translateMany(priceTexts, tl, { inline: true }),
+    ]);
   } catch (err) {
     console.error("[translate]", err);
     const message =
@@ -382,22 +389,18 @@ export default async function handler(req, res) {
     return sendJson(res, 502, { ok: false, error: message });
   }
 
-  // texts 배열과 같은 순서: name, category, location, hours, feature → 메뉴(name, desc, [필요 시 price])
-  let cursor = menuTextStart;
-  const menus = source.menus.map((m, i) => {
-    const name = translated[cursor++] ?? "";
-    const desc = translated[cursor++] ?? "";
-    const localized = priceByIndex[i];
-    const price = localized === null ? translated[cursor++] ?? m.price : localized;
-    return { name: name || m.name, price: price || m.price, desc: desc || m.desc };
-  });
+  const menus = source.menus.map((m, i) => ({
+    name: names[i] || m.name,
+    price: priceByIndex[i] === null ? (prices[i] || m.price) : priceByIndex[i],
+    desc: descs[i] || m.desc,
+  }));
 
   const data = {
-    name: translated[0] || source.name,
-    category: translated[1] || source.category,
-    location: translated[2] || source.location,
-    hours: translated[3] || source.hours,
-    feature: translated[4] || source.feature,
+    name: fields[0] || source.name,
+    category: fields[1] || source.category,
+    location: fields[2] || source.location,
+    hours: fields[3] || source.hours,
+    feature: fields[4] || source.feature,
     menus,
   };
 
