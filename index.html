@@ -340,6 +340,35 @@
     font-weight: 600;
   }
 
+  /* Translation status */
+  .tr-status {
+    display: none;
+    margin: -2px 0 12px;
+    padding: 9px 12px;
+    border-radius: 10px;
+    font-size: 12.5px;
+    font-weight: 700;
+    line-height: 1.45;
+    background: var(--surface-2);
+    color: var(--muted);
+  }
+  .tr-status.loading { display: block; background: var(--accent-bg); color: var(--accent); }
+  .tr-status.loading::before {
+    content: "";
+    display: inline-block;
+    width: 10px;
+    height: 10px;
+    margin-right: 7px;
+    vertical-align: -1px;
+    border-radius: 50%;
+    border: 2px solid currentColor;
+    border-top-color: transparent;
+    animation: tr-spin 0.7s linear infinite;
+  }
+  .tr-status.ok { display: block; background: var(--mint-bg); color: #065F46; }
+  .tr-status.err { display: block; background: #FEF2F2; color: #B91C1C; }
+  @keyframes tr-spin { to { transform: rotate(360deg); } }
+
   /* Content cards */
   .gen-box {
     background: var(--bg);
@@ -473,6 +502,7 @@
           <button type="button" class="lang-btn" data-lang="ja">日本語</button>
           <button type="button" class="lang-btn" data-lang="zh">繁體中文</button>
         </div>
+        <div id="tr-status" class="tr-status" role="status" aria-live="polite"></div>
         <div class="qr-phone" id="qr-preview"></div>
       </div>
 
@@ -525,17 +555,139 @@
     return !!(name || meta.category || meta.location || meta.hours || meta.feature || (items && items.length));
   }
 
-  function renderQR() {
-    const name = document.getElementById("st-name").value.trim();
-    const meta = getStoreMeta();
-    const labels = META_LABELS[currentLang] || META_LABELS.ko;
-    const items = parseMenus();
+  // ---- 실제 자동 번역 (/api/translate) ----
+  const TRANSLATE_LANG_LABELS = { en: "English", ja: "日本語", zh: "繁體中文" };
+  const STATIC_TRANSLATE_MESSAGE = "현재 주소는 정적 호스팅(GitHub Pages)이라 자동 번역 서버(/api/translate)가 없습니다. Vercel 주소에서 이용해 주세요.";
+  const translationCache = {};   // { en: { key, data }, ja: {…}, zh: {…} }  — 입력값이 바뀌면 키가 달라져 자동 무효화
+  let translateSeq = 0;
+  let translateTimer = null;
+  let trClearTimer = null;
 
-    if (!hasAnyStoreInfo(name, meta, items)) {
+  function snapshotFromInputs() {
+    const meta = getStoreMeta();
+    return {
+      name: document.getElementById("st-name").value.trim(),
+      category: meta.category,
+      location: meta.location,
+      hours: meta.hours,
+      feature: meta.feature,
+      menus: parseMenus().map(m => ({ name: m.n, price: m.p, desc: m.d }))
+    };
+  }
+
+  function snapshotKey(store) { return JSON.stringify(store); }
+
+  function isEmptyStore(store) {
+    return !(store.name || store.category || store.location || store.hours || store.feature || (store.menus && store.menus.length));
+  }
+
+  // 현재 언어로 그릴 매장 데이터 (외국어는 번역 캐시가 있으면 번역본)
+  function storeForRender(snapshot) {
+    if (currentLang === "ko") return snapshot;
+    const cached = translationCache[currentLang];
+    return cached ? cached.data : snapshot;
+  }
+
+  function setTrStatus(msg, kind) {
+    const el = document.getElementById("tr-status");
+    if (!el) return;
+    el.textContent = msg || "";
+    el.className = "tr-status" + (kind ? " " + kind : "");
+  }
+
+  function clearTrStatusSoon(delay) {
+    clearTimeout(trClearTimer);
+    trClearTimer = setTimeout(() => {
+      if (currentLang === "ko") return;
+      const cached = translationCache[currentLang];
+      const snapshot = snapshotFromInputs();
+      if (cached && cached.key === snapshotKey(snapshot)) setTrStatus("", "");
+    }, delay || 2600);
+  }
+
+  function normalizeTranslated(data, snapshot) {
+    const src = data || {};
+    const menusIn = Array.isArray(src.menus) ? src.menus : [];
+    const pick = (v, fallback) => (typeof v === "string" && v.trim()) ? v : fallback;
+    return {
+      name: pick(src.name, snapshot.name),
+      category: pick(src.category, snapshot.category),
+      location: pick(src.location, snapshot.location),
+      hours: pick(src.hours, snapshot.hours),
+      feature: pick(src.feature, snapshot.feature),
+      menus: snapshot.menus.map((m, i) => {
+        const t = menusIn[i] || {};
+        return {
+          name: pick(t.name, m.name),
+          price: pick(t.price, m.price),
+          desc: pick(t.desc, m.desc)
+        };
+      })
+    };
+  }
+
+  async function requestTranslation(lang) {
+    if (lang === "ko") return;
+    const snapshot = snapshotFromInputs();
+    const key = snapshotKey(snapshot);
+    const cached = translationCache[lang];
+    if (cached && cached.key === key) {
+      if (lang === currentLang) renderQR();
+      return;
+    }
+    if (isEmptyStore(snapshot)) { setTrStatus("", ""); return; }
+
+    const seq = ++translateSeq;
+    const langLabel = TRANSLATE_LANG_LABELS[lang] || lang;
+    setTrStatus(`${langLabel} 번역 중...`, "loading");
+    if (lang === currentLang) renderQR();
+
+    try {
+      const res = await fetch("/api/translate", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ lang, store: snapshot })
+      });
+      const contentType = res.headers.get("content-type") || "";
+      if (res.status === 404 || (res.ok && !contentType.includes("application/json"))) {
+        if (seq === translateSeq && lang === currentLang) setTrStatus(STATIC_TRANSLATE_MESSAGE, "err");
+        return;
+      }
+      let payload = null;
+      try { payload = await res.json(); } catch (e) { payload = null; }
+      if (!res.ok || !payload || !payload.ok) {
+        const msg = (payload && payload.error)
+          ? String(payload.error)
+          : "번역을 불러오지 못했습니다. 잠시 후 다시 시도해 주세요.";
+        if (seq === translateSeq && lang === currentLang) setTrStatus(msg, "err");
+        return;
+      }
+      translationCache[lang] = { key, data: normalizeTranslated(payload.data, snapshot) };
+      if (lang === currentLang) {
+        renderQR();
+        setTrStatus(`${langLabel} 번역 완료`, "ok");
+        clearTrStatusSoon();
+      }
+    } catch (err) {
+      if (seq === translateSeq && lang === currentLang) {
+        setTrStatus("번역 서버에 연결하지 못했습니다. 잠시 후 다시 시도해 주세요.", "err");
+      }
+    }
+  }
+
+  function renderQR() {
+    const snapshot = snapshotFromInputs();
+    const labels = META_LABELS[currentLang] || META_LABELS.ko;
+
+    if (isEmptyStore(snapshot)) {
       document.getElementById("qr-preview").innerHTML =
         `<div class="empty-state">매장 정보를 입력하거나 네이버 플레이스 링크를 불러오면<br>다국어 QR 메뉴 미리보기가 여기에 표시됩니다.</div>`;
       return;
     }
+
+    // 외국어 탭이면 번역본으로, 아직 번역 전이면 원문으로 그립니다.
+    const store = storeForRender(snapshot);
+    const items = store.menus || [];
 
     const noticeText = {
       ko: "사장님 확인 완료 · 가격/알레르기 정보는 매장 기준과 동일합니다.",
@@ -545,17 +697,17 @@
     }[currentLang];
 
     const metaHtml = ["location", "hours", "feature"]
-      .filter(key => meta[key])
+      .filter(key => store[key])
       .map(key => `
         <div class="store-meta-row">
           <span class="store-meta-label">${META_ICONS[key]} ${labels[key]}</span>
-          <span class="store-meta-value">${esc(meta[key])}</span>
+          <span class="store-meta-value">${esc(store[key])}</span>
         </div>`)
       .join("");
 
     const headHtml = [
-      meta.category ? `<span class="store-cat-tag">${esc(meta.category)}</span>` : "",
-      name ? `<h3 class="store-title">${esc(name)}</h3>` : "",
+      store.category ? `<span class="store-cat-tag">${esc(store.category)}</span>` : "",
+      store.name ? `<h3 class="store-title">${esc(store.name)}</h3>` : "",
       metaHtml ? `<div class="store-meta">${metaHtml}</div>` : ""
     ].filter(Boolean).join("");
 
@@ -564,10 +716,10 @@
       ${items.map(m => `
         <div class="menu-row">
           <div>
-            <div class="menu-name">${esc(m.n)}</div>
-            <div class="menu-desc">${esc(m.d)}</div>
+            <div class="menu-name">${esc(m.name)}</div>
+            <div class="menu-desc">${esc(m.desc)}</div>
           </div>
-          <div class="menu-price">${esc(m.p)}</div>
+          <div class="menu-price">${esc(m.price)}</div>
         </div>
       `).join("")}
       <div class="notice-box">${noticeText}</div>
@@ -688,19 +840,47 @@
   }
 
   document.querySelectorAll(".lang-btn").forEach(b => b.addEventListener("click", () => {
-    currentLang = b.dataset.lang;
+    const lang = b.dataset.lang;
+    currentLang = lang;
     document.querySelectorAll(".lang-btn").forEach(x => x.classList.toggle("active", x === b));
+    clearTimeout(translateTimer);
+    clearTimeout(trClearTimer);
+
+    if (lang === "ko") {
+      setTrStatus("", "");
+      renderQR();
+      return;
+    }
+
+    const snapshot = snapshotFromInputs();
+    const cached = translationCache[lang];
     renderQR();
+    if (cached && cached.key === snapshotKey(snapshot)) {
+      // 한 번 번역한 언어는 캐시에서 즉시 전환
+      setTrStatus(`${TRANSLATE_LANG_LABELS[lang]} 번역 결과 · 캐시에서 바로 표시`, "ok");
+      clearTrStatusSoon(1800);
+    } else {
+      requestTranslation(lang);
+    }
   }));
   document.querySelectorAll(".tab-btn").forEach(b => b.addEventListener("click", () => {
     const t = b.dataset.tab;
     document.querySelectorAll(".tab-btn").forEach(x => x.classList.toggle("active", x === b));
     document.querySelectorAll(".panel").forEach(p => p.classList.toggle("active", p.id === "panel-" + t));
   }));
-  document.getElementById("btn-gen").addEventListener("click", renderAll);
+  document.getElementById("btn-gen").addEventListener("click", () => {
+    renderAll();
+    if (currentLang !== "ko") requestTranslation(currentLang);
+  });
   // 입력값을 수정하면 미리보기·생성 결과가 바로 갱신됩니다.
+  // 외국어 탭이 켜져 있으면 입력이 멈춘 뒤 자동으로 다시 번역합니다.
   ["st-name", "st-category", "st-location", "st-hours", "st-feature", "st-menus"].forEach(id => {
-    document.getElementById(id).addEventListener("input", renderAll);
+    document.getElementById(id).addEventListener("input", () => {
+      renderAll();
+      if (currentLang === "ko") return;
+      clearTimeout(translateTimer);
+      translateTimer = setTimeout(() => requestTranslation(currentLang), 900);
+    });
   });
 
   // ---- 네이버 플레이스 링크 자동 채우기 ----
@@ -753,6 +933,7 @@
       if (info.feature) document.getElementById("st-feature").value = info.feature;
       if (info.menus) document.getElementById("st-menus").value = info.menus;
       renderAll();
+      if (currentLang !== "ko") requestTranslation(currentLang);
       setNaverStatus("불러오기 완료! 부족한 메뉴만 확인 후 생성하세요.", "ok");
     } catch (err) {
       setNaverStatus(isGitHubPagesHost() ? STATIC_HOST_MESSAGE : "서버에 연결하지 못했습니다. 잠시 후 다시 시도하거나 직접 입력해 주세요.", "err");
