@@ -360,14 +360,13 @@ export default async function handler(req, res) {
   }
 
   // 번역이 필요한 문자열 수집 (가격은 규칙 변환 우선)
+  // 주의: 아래에서 메뉴별로 name → desc → (필요 시) price 순서로 읽으므로 같은 순서로 쌓아야 합니다.
   const priceByIndex = source.menus.map((m) => localizePrice(m.price, lang));
   const texts = [source.name, source.category, source.location, source.hours, source.feature];
   const menuTextStart = texts.length;
-  for (const m of source.menus) {
+  source.menus.forEach((m, i) => {
     texts.push(m.name);
     texts.push(m.desc);
-  }
-  source.menus.forEach((m, i) => {
     if (priceByIndex[i] === null) texts.push(m.price);
   });
 
