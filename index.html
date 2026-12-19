@@ -649,7 +649,8 @@
         body: JSON.stringify({ lang, store: snapshot })
       });
       const contentType = res.headers.get("content-type") || "";
-      if (res.status === 404 || (res.ok && !contentType.includes("application/json"))) {
+      if (!contentType.includes("application/json")) {
+        // GitHub Pages 등 /api/translate가 없는 정적 호스팅(404·405·HTML 응답)
         if (seq === translateSeq && lang === currentLang) setTrStatus(STATIC_TRANSLATE_MESSAGE, "err");
         return;
       }
